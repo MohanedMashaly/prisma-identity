@@ -1,6 +1,20 @@
-# Prisma Auth
+# Prisma Identity
 
-An open-source identity service for Prisma applications. CLI onboarding collects an email and project name, verifies the email in a browser, then issues a project credential for future communication with Prisma Identity.
+An open-source identity service for Prisma applications.
+
+Prisma Identity provides a simple way to establish and manage project identities. Get started through a CLI that collects your email address and project name, verifies your email through a browser, and issues a project credential for secure communication with Prisma Identity.
+
+## Goals
+
+Open source: Transparent, community-driven identity infrastructure.
+
+Developer-first: Simple CLI-based onboarding and integration.
+
+Project-based identity: Give every application its own identity.
+
+Secure communication: Authenticate projects communicating with Prisma Identity.
+
+Prisma-focused: Built with Prisma-powered applications in mind.
 
 ## Current architecture
 
@@ -24,5 +38,3 @@ Requirements: Node.js 22+, npm, and PostgreSQL 15+.
 1. Copy `.env.example` to `.env` and set `DATABASE_URL`.
 2. Apply `database/schema.sql` using a database owner/migration role.
 3. Run `npm install`, then `npm run dev`.
-
-This repository is an early scaffold. The schema now models pending registration, verified projects, and project credentials. Browser verification, CLI callback, credential generation/verification, signup/login, adapter endpoints, and token issuance are not implemented yet.
