@@ -29,7 +29,17 @@ Prisma-focused: Built with Prisma-powered applications in mind.
 
 - `services/server`: HTTP identity service (initial scaffold).
 - `packages/client`: typed client for the service API.
+- `packages/cli`: the `prisma-identity` executable, organized around command classes.
 - `database/schema.sql`: Prisma Auth control-plane onboarding schema.
+
+## CLI command shape
+
+- `npx prisma-identity init`: register the app with Prisma Identity and set up local auth configuration.
+- `npx prisma-identity delete`: remove this app's local Identity configuration and generated auth schema. It must not delete the remote Identity project.
+- `npx prisma-identity signout`: clear a CLI account session. This is reserved until a CLI account sign-in flow exists; it is distinct from the app's project secret.
+- `npx prisma-identity destroy <project-id>`: permanently remove the remote Identity project and revoke its credentials. This must be explicitly confirmed.
+
+The CLI currently defines these commands but their workflows are placeholders. `commander` provides parsing, help, and command registration; each command lives in its own class under `packages/cli/src/commands`.
 
 ## Local development
 
