@@ -39,12 +39,24 @@ Prisma-focused: Built with Prisma-powered applications in mind.
 - `npx prisma-identity signout`: clear a CLI account session. This is reserved until a CLI account sign-in flow exists; it is distinct from the app's project secret.
 - `npx prisma-identity destroy <project-id>`: permanently remove the remote Identity project and revoke its credentials. This must be explicitly confirmed.
 
-The CLI currently defines these commands but their workflows are placeholders. `commander` provides parsing, help, and command registration; each command lives in its own class under `packages/cli/src/commands`.
+`init` starts email verification and saves the issued project credential locally. The other commands remain placeholders.
 
-## Local development
+## Registration setup
 
-Requirements: Node.js 22+, npm, and PostgreSQL 15+.
+Use Node.js 22+, npm and PostgreSQL 15+. Copy `.env.example` to `.env` and set `DATABASE_URL`, `IDENTITY_PUBLIC_URL`, `BARID_API_KEY` and a random `PROJECT_KEY_PEPPER` of at least 32 bytes. Generate the pepper with `openssl rand -base64 32`. Keep it in your secret manager in production.
 
-1. Copy `.env.example` to `.env` and set `DATABASE_URL`.
-2. Apply `database/schema.sql` using a database owner/migration role.
-3. Run `npm install`, then `npm run dev`.
+Apply `database/schema.sql` once using a migration role, then apply `database/registration-pkce.sql`. For an existing installation, apply only the second file if the base schema is already installed. Use a separate non-superuser runtime role with no BYPASSRLS privilege. Grant it schema USAGE, SELECT/INSERT/UPDATE/DELETE on `prisma_auth.project_registrations`, and INSERT on `prisma_auth.projects` and `prisma_auth.project_credentials`. The runtime role must not own the tables.
+
+Run `npm install` and `npm run dev` from the repository root. The server loads the root `.env` if present. Barid must have an EMAIL_VERIFICATION template that uses the `verification_link` variable. The integration sends to `/email/send-bulk`; confirm the template variable matches your Barid configuration.
+
+Build the CLI with `npm run build --workspace prisma-identity`. From the application directory, run the built CLI or install the CLI package and run
+
+```sh
+PRISMA_IDENTITY_URL=http://localhost:4000 npx prisma-identity init --email developer@example.com --project-name my-app
+```
+
+The registration JSON body contains `email` and `projectName`. The CLI supplies PKCE and loopback metadata in the `x-pkce-challenge`, `x-redirect-uri` and `x-oauth-state` headers.
+
+Open the email link on the machine running the CLI. The browser returns an authorization code to its temporary loopback listener. The CLI uses openid-client to exchange it with its PKCE verifier. The server uses @node-oauth/oauth2-server for authorization code issuance and PKCE verification. The CLI writes `.prisma-identity.json` with mode 0600. Add this file to your application's `.gitignore` and store the credential securely. It is returned only once.
+
+Use HTTPS for the public URL in production. Configure ingress rate limits and suppress query strings in proxy access logs because verification URLs contain secrets. The server also limits registration attempts per email. Registration requires the CLI and browser to share a machine. The project key is stored as an HMAC verifier, so changing the pepper invalidates existing credentials.
