@@ -5,15 +5,20 @@ import { IDENTITY_CONFIG_FILE } from "../constants/files.js";
 
 
 async function post(url: string, body: unknown, headers: Record<string, string> = {}): Promise<unknown> {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json", ...headers },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15000)
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...headers },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15000)
+    });
+  } catch (error) {
+    throw new Error("Could not reach Prisma Identity. Check PRISMA_IDENTITY_URL and the server.", { cause: error });
+  }
   const payload = await response.json().catch(() => undefined) as
     { error?: { message?: string } } | undefined;
-  if (!response.ok) throw new Error(payload?.error?.message ?? `Registration failed (${response.status}).`);
+  if (!response.ok) throw new Error(payload?.error?.message ?? `Registration failed (HTTP ${response.status}).`);
   return payload;
 }
 
@@ -40,13 +45,33 @@ export async function registerProject(input: { email: string; projectName: strin
   }, "prisma-identity-cli", undefined, oauth.None());
   const callback = await createLoopback(state);
   try {
-    await post(new URL("/v1/projects/register", base).toString(), {
+    const registration = await post(new URL("/v1/projects/register", base).toString(), {
       ...input
     }, {
       "x-pkce-challenge": challenge,
       "x-redirect-uri": callback.redirectUri,
       "x-oauth-state": state
-    });
+    }) as { status?: string; verificationUrl?: string };
+    if (registration.status === "development_mock" && registration.verificationUrl) {
+      const verification = new URL(registration.verificationUrl);
+      if (verification.origin !== base.origin || verification.pathname !== "/v1/projects/verify") {
+        throw new Error("Invalid development verification URL.");
+      }
+      const response = await fetch(verification, { redirect: "manual", signal: AbortSignal.timeout(15000) });
+      const location = response.headers.get("location");
+      if (response.status !== 302 || !location) throw new Error("Development verification failed.");
+      const redirect = new URL(location);
+      const expected = new URL(callback.redirectUri);
+      if (redirect.origin !== expected.origin || redirect.pathname !== expected.pathname ||
+          redirect.searchParams.get("state") !== state) {
+        throw new Error("Invalid development callback.");
+      }
+      const callbackResponse = await fetch(redirect, { redirect: "error", signal: AbortSignal.timeout(15000) });
+      if (!callbackResponse.ok) throw new Error("Development callback failed.");
+      console.log("Development verification link opened.");
+    } else {
+      console.log("Check your email and open the verification link on this machine.");
+    }
     const callbackUrl = await callback.waitForCallback();
     const result = await oauth.authorizationCodeGrant(config, callbackUrl, {
       pkceCodeVerifier: verifier, expectedState: state

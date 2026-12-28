@@ -60,3 +60,11 @@ The registration JSON body contains `email` and `projectName`. The CLI supplies 
 Open the email link on the machine running the CLI. The browser returns an authorization code to its temporary loopback listener. The CLI uses openid-client to exchange it with its PKCE verifier. The server uses @node-oauth/oauth2-server for authorization code issuance and PKCE verification. The CLI writes `.prisma-identity.json` with mode 0600. Add this file to your application's `.gitignore` and store the credential securely. It is returned only once.
 
 Use HTTPS for the public URL in production. Configure ingress rate limits and suppress query strings in proxy access logs because verification URLs contain secrets. The server also limits registration attempts per email. Registration requires the CLI and browser to share a machine. The project key is stored as an HMAC verifier, so changing the pepper invalidates existing credentials.
+
+## Simulate email verification locally
+
+Start the server with `IDENTITY_DEV_MOCK_EMAIL=true npm run dev`. Set
+`IDENTITY_PUBLIC_URL=http://localhost:4000` in the server environment. The
+server binds to loopback and the CLI opens the verification link automatically.
+This mode skips Barid and email ownership verification. It is rejected when
+`NODE_ENV=production` or the public URL is not local.
