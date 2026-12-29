@@ -44,7 +44,8 @@ export class RegistrationService {
           if (!row || !row.code_expires_at) return false;
           return {
             authorizationCode: code, expiresAt: row.code_expires_at, redirectUri: row.redirect_uri,
-            codeChallenge: row.code_challenge, codeChallengeMethod: "S256", client, user: { id: row.id }
+            codeChallenge: row.code_challenge, codeChallengeMethod: "S256", client,
+            user: { id: row.id }
           };
         },
         revokeAuthorizationCode: async (code: OAuth2Server.AuthorizationCode) => registrations.revokeCode(hash(code.authorizationCode)),

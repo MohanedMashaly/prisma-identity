@@ -35,7 +35,7 @@ Prisma-focused: Built with Prisma-powered applications in mind.
 ## CLI command shape
 
 - `npx prisma-identity init`: register the app with Prisma Identity and set up local auth configuration.
-- `npx prisma-identity delete`: remove this app's local Identity configuration and generated auth schema. It must not delete the remote Identity project.
+- `npx prisma-identity delete --project-name my-app`: delete the remote Identity project and remove its local credentials.
 - `npx prisma-identity signout`: clear a CLI account session. This is reserved until a CLI account sign-in flow exists; it is distinct from the app's project secret.
 - `npx prisma-identity destroy <project-id>`: permanently remove the remote Identity project and revoke its credentials. This must be explicitly confirmed.
 
@@ -57,7 +57,7 @@ PRISMA_IDENTITY_URL=http://localhost:4000 npx prisma-identity init --email devel
 
 The registration JSON body contains `email` and `projectName`. The CLI supplies PKCE and loopback metadata in the `x-pkce-challenge`, `x-redirect-uri` and `x-oauth-state` headers.
 
-Open the email link on the machine running the CLI. The browser returns an authorization code to its temporary loopback listener. The CLI uses openid-client to exchange it with its PKCE verifier. The server uses @node-oauth/oauth2-server for authorization code issuance and PKCE verification. The CLI writes `.prisma-identity.json` with mode 0600. Add this file to your application's `.gitignore` and store the credential securely. It is returned only once.
+Open the email link on the machine running the CLI. The browser returns an authorization code to its temporary loopback listener. The CLI uses openid-client to exchange it with its PKCE verifier. The server uses @node-oauth/oauth2-server for authorization code issuance and PKCE verification. The CLI stores the project key in the operating system keychain using keytar. The keychain account identifies the project by its name, owner email, ID and server URL. The project key is returned only once.
 
 Use HTTPS for the public URL in production. Configure ingress rate limits and suppress query strings in proxy access logs because verification URLs contain secrets. The server also limits registration attempts per email. Registration requires the CLI and browser to share a machine. The project key is stored as an HMAC verifier, so changing the pepper invalidates existing credentials.
 
@@ -68,3 +68,34 @@ Start the server with `IDENTITY_DEV_MOCK_EMAIL=true npm run dev`. Set
 server binds to loopback and the CLI opens the verification link automatically.
 This mode skips  email ownership verification. It is rejected when
 `NODE_ENV=production` or the public URL is not local.
+
+## Delete a project
+
+Run `prisma-identity delete --project-name my-app` to select a saved
+project from the OS keychain. If names collide, specify `--email` or set
+`PRISMA_IDENTITY_URL` to distinguish servers. The CLI prompts for confirmation
+unless `--yes` is supplied. Use `--dry-run` to check access without deleting.
+
+The server authenticates the project key and deletes the project and related
+records. The CLI removes its keychain entry after success. Anyone holding the
+project key can delete the project. Deletion does not use email verification
+or PKCE.
+
+Apply `database/project-deletion.sql` after the base schema and
+`database/registration-pkce.sql`. The runtime role needs SELECT and DELETE on
+`prisma_auth.projects`, SELECT on `prisma_auth.project_credentials`, and its
+existing registration table permissions. Related registration records and
+credentials are removed by foreign key cascades. Historical registration rows
+without a project reference remain until cleaned up separately.
+
+## Local credential storage
+
+The CLI uses keytar with the system credential store. On Linux this requires
+a running Secret Service implementation. The service is `prisma-identity`.
+The account contains encoded project metadata, and the password contains the
+project key. No local JSON file is required. Older keychain entries without
+project names cannot be selected by name and require migration.
+
+Deployed backends still need the project key supplied through their own
+secret manager or environment configuration. A developer's local keychain
+is not available to a remote deployment.
