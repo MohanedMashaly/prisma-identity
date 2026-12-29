@@ -1,4 +1,4 @@
-export class BaridService {
+export class EmailService {
   constructor(private readonly apiKey: string) {}
 
   async sendVerification(email: string, link: string): Promise<void> {
@@ -12,6 +12,6 @@ export class BaridService {
       }),
       signal: AbortSignal.timeout(10000)
     });
-    if (!response.ok) throw new Error(`Barid rejected verification email (HTTP ${response.status}).`);
+    if (!response.ok) throw new Error(`Email provider rejected verification email (HTTP ${response.status}).`);
   }
 }

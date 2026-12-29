@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { Database } from "./database/database.js";
 import { RegistrationRepository } from "./repositories/registration.repository.js";
 import { projectRoutes } from "./routes/project.routes.js";
-import { BaridService } from "./services/barid.service.js";
+import { EmailService } from "./services/email.service.js";
 import { RegistrationError, RegistrationService } from "./services/registration.service.js";
 
 const envPath = fileURLToPath(new URL("../../../.env", import.meta.url));
@@ -27,9 +27,9 @@ if (mockEmail && (process.env.NODE_ENV === "production" || publicUrl.protocol !=
 }
 const pepper = required("PROJECT_KEY_PEPPER");
 if (Buffer.byteLength(pepper) < 32) throw new Error("PROJECT_KEY_PEPPER must be at least 32 bytes.");
-const barid = new BaridService(mockEmail ? "" : required("BARID_API_KEY"));
+const emailService = new EmailService(mockEmail ? "" : required("EMAIL_PROVIDER_API_KEY"));
 const db = new Database(required("DATABASE_URL"));
-const service = new RegistrationService(new RegistrationRepository(db), barid, publicUrl.origin, pepper, mockEmail);
+const service = new RegistrationService(new RegistrationRepository(db), emailService, publicUrl.origin, pepper, mockEmail);
 const app = Fastify({ logger: true, disableRequestLogging: true });
 app.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string" }, (_request, body, done) => {
   const params = new URLSearchParams(body as string);

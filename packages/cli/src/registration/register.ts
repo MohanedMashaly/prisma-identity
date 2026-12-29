@@ -43,6 +43,7 @@ export async function registerProject(input: { email: string; projectName: strin
     token_endpoint: new URL("/v1/projects/exchange", base).toString(),
     code_challenge_methods_supported: ["S256"]
   }, "prisma-identity-cli", undefined, oauth.None());
+  if (base.protocol === "http:") oauth.allowInsecureRequests(config);
   const callback = await createLoopback(state);
   try {
     const registration = await post(new URL("/v1/projects/register", base).toString(), {

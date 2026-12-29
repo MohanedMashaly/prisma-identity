@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import OAuth2Server from "@node-oauth/oauth2-server";
 import type { RegistrationRepository } from "../repositories/registration.repository.js";
-import type { BaridService } from "./barid.service.js";
+import type { EmailService } from "./email.service.js";
 
 export const CLI_CLIENT_ID = "prisma-identity-cli";
 const hash = (value: string) => createHash("sha256").update(value).digest();
@@ -15,7 +15,7 @@ export class RegistrationService {
 
   constructor(
     private readonly registrations: RegistrationRepository,
-    private readonly mail: BaridService,
+    private readonly mail: EmailService,
     private readonly publicUrl: string,
     keyPepper: string,
     private readonly mockEmail = false
