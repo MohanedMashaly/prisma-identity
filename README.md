@@ -43,11 +43,11 @@ Prisma-focused: Built with Prisma-powered applications in mind.
 
 ## Registration setup
 
-Use Node.js 22+, npm and PostgreSQL 15+. Copy `.env.example` to `.env` and set `DATABASE_URL`, `IDENTITY_PUBLIC_URL`, `BARID_API_KEY` and a random `PROJECT_KEY_PEPPER` of at least 32 bytes. Generate the pepper with `openssl rand -base64 32`. Keep it in your secret manager in production.
+Use Node.js 22+, npm and PostgreSQL 15+. Copy `.env.example` to `.env` and set `DATABASE_URL`, `IDENTITY_PUBLIC_URL`, `EMAIL_API_KEY` and a random `PROJECT_KEY_PEPPER` of at least 32 bytes. Generate the pepper with `openssl rand -base64 32`. Keep it in your secret manager in production.
 
 Apply `database/schema.sql` once using a migration role, then apply `database/registration-pkce.sql`. For an existing installation, apply only the second file if the base schema is already installed. Use a separate non-superuser runtime role with no BYPASSRLS privilege. Grant it schema USAGE, SELECT/INSERT/UPDATE/DELETE on `prisma_auth.project_registrations`, and INSERT on `prisma_auth.projects` and `prisma_auth.project_credentials`. The runtime role must not own the tables.
 
-Run `npm install` and `npm run dev` from the repository root. The server loads the root `.env` if present. Barid must have an EMAIL_VERIFICATION template that uses the `verification_link` variable. The integration sends to `/email/send-bulk`; confirm the template variable matches your Barid configuration.
+Run `npm install` and `npm run dev` from the repository root. The server loads the root `.env` if present. Email provider must have an EMAIL_VERIFICATION template that uses the `verification_link` variable. The integration sends to `/email/send-bulk`; confirm the template variable matches your Email configuration.
 
 Build the CLI with `npm run build --workspace prisma-identity`. From the application directory, run the built CLI or install the CLI package and run
 
@@ -66,5 +66,5 @@ Use HTTPS for the public URL in production. Configure ingress rate limits and su
 Start the server with `IDENTITY_DEV_MOCK_EMAIL=true npm run dev`. Set
 `IDENTITY_PUBLIC_URL=http://localhost:4000` in the server environment. The
 server binds to loopback and the CLI opens the verification link automatically.
-This mode skips Barid and email ownership verification. It is rejected when
+This mode skips  email ownership verification. It is rejected when
 `NODE_ENV=production` or the public URL is not local.
