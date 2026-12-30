@@ -13,6 +13,5 @@ export async function registerProject(input: { email: string; projectName: strin
     const projectKey = result.access_token;
     if (typeof projectId !== "string" || !projectKey) throw new Error("Invalid registration response.");
     await saveProjectConfig({ projectId, url: base.origin, projectName: input.projectName, email: input.email }, projectKey);
-    console.log("Project registered. The project key is stored in the OS keychain.");
   } finally { authorization.close(); }
 }

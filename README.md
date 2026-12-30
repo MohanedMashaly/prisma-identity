@@ -99,3 +99,24 @@ project names cannot be selected by name and require migration.
 Deployed backends still need the project key supplied through their own
 secret manager or environment configuration. A developer's local keychain
 is not available to a remote deployment.
+
+
+## Validate the proposed application schema
+
+After project registration, `init` validates a proposed `User` and `UserRole`
+addition to `prisma/schema.prisma` or `schema.prisma` in the current directory.
+
+```bash
+npx prisma-identity init --email dev@example.com --project-name my-app
+npx prisma-identity generate --schema ./prisma/schema.prisma
+```
+
+Use `generate` to retry validation locally after a schema error. It needs no project
+credential. An existing `User` or `UserRole` name or conflicting database
+mapping stops generation. Other authentication-related model names produce
+warnings. The proposed schema is validated in memory. No schema files are written.
+
+The CLI currently supports single-file schemas and uses Prisma 6.19 DMMF
+tooling. It does not create a session table, run migrations, or connect to
+the application database. Schema writing is deferred for now. Use `--schema <path>` with either command to select
+a different file.
