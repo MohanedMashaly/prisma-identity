@@ -47,7 +47,7 @@ export class RegistrationRepository {
       `SELECT id, email, project_name, code_challenge, redirect_uri, oauth_state, code_expires_at
        FROM prisma_auth.project_registrations
        WHERE verification_token_hash = $1 AND verification_expires_at > now()
-         AND consumed_at IS NULL AND code_challenge IS NOT NULL`, [tokenHash]
+         AND consumed_at IS NULL AND code_challenge IS NOT NULL AND purpose = 'register'`, [tokenHash]
     );
     return result.rows[0];
   }
@@ -67,7 +67,7 @@ export class RegistrationRepository {
       `SELECT id, email, project_name, code_challenge, redirect_uri, oauth_state, code_expires_at
        FROM prisma_auth.project_registrations WHERE authorization_code_hash = $1
          AND code_expires_at > now() AND verification_expires_at > now()
-         AND consumed_at IS NULL AND verified_at IS NOT NULL`, [hash]
+         AND consumed_at IS NULL AND verified_at IS NOT NULL AND purpose = 'register'`, [hash]
     );
     return result.rows[0];
   }
@@ -78,6 +78,34 @@ export class RegistrationRepository {
        WHERE authorization_code_hash = $1 AND code_expires_at > now() AND consumed_at IS NULL`, [hash]
     );
     return result.rowCount === 1;
+  }
+
+  async findProjectCredential(projectId: string, prefix: string): Promise<{
+    credential_id: string; key_verifier: Buffer; owner_email: string; name: string;
+  } | undefined> {
+    return this.db.transaction(async (client) => {
+      await client.query("SELECT set_config('prisma_auth.project_id', $1, true)", [projectId]);
+      const result = await client.query<{ credential_id: string; key_verifier: Buffer; owner_email: string; name: string }>(
+        `SELECT c.id AS credential_id, c.key_verifier, p.owner_email, p.name
+         FROM prisma_auth.projects p JOIN prisma_auth.project_credentials c ON c.project_id = p.id
+         WHERE p.id = $1 AND c.key_prefix = $2 AND c.revoked_at IS NULL`, [projectId, prefix]
+      );
+      return result.rows[0];
+    });
+  }
+
+  async deleteProject(projectId: string, credentialId: string): Promise<boolean> {
+    return this.db.transaction(async (client) => {
+      await client.query("SELECT set_config('prisma_auth.project_id', $1, true)", [projectId]);
+      const deleted = await client.query(
+        `DELETE FROM prisma_auth.projects p
+         WHERE p.id = $1 AND EXISTS (
+           SELECT 1 FROM prisma_auth.project_credentials c
+           WHERE c.id = $2 AND c.project_id = p.id AND c.revoked_at IS NULL
+         )`, [projectId, credentialId]
+      );
+      return deleted.rowCount === 1;
+    });
   }
 
   async createProject(registrationId: string, projectId: string, prefix: string, verifier: Buffer): Promise<void> {
@@ -96,6 +124,10 @@ export class RegistrationRepository {
       await client.query(
         "INSERT INTO prisma_auth.project_credentials (project_id, key_prefix, key_verifier) VALUES ($1, $2, $3)",
         [projectId, prefix, verifier]
+      );
+      await client.query(
+        "UPDATE prisma_auth.project_registrations SET target_project_id = $2 WHERE id = $1",
+        [registrationId, projectId]
       );
     });
   }

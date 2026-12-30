@@ -1,7 +1,9 @@
 import type { Command } from "commander";
+import type { ProjectContext } from "../credentials/project-context.js";
 
 export interface CliCommand {
-  register(program: Command): void;
+  readonly requiresProject?: boolean;
+  register(program: Command, context: ProjectContext): Command;
 }
 
 export function notImplemented(command: string): never {

@@ -12,8 +12,8 @@ const initSchema = z.object({
 });
 
 export class InitCommand implements CliCommand {
-  register(program: Command): void {
-    program
+  register(program: Command): Command {
+    return program
       .command("init")
       .description("Register this app with Prisma Identity and set up local auth configuration")
       .requiredOption("--email <email>", "project owner email")

@@ -18,7 +18,7 @@ const registrationBody = z.object({
   projectName: z.string().min(1).max(63).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
 }).strict();
 
-const pkceHeaders = z.object({
+export const pkceHeaders = z.object({
   codeChallenge: token,
   redirectUri: loopback,
   state: token
@@ -58,7 +58,9 @@ export function projectRoutes(app: FastifyInstance, service: RegistrationService
     }
     try {
       const result = await service.exchange(request.body as Record<string, unknown>);
-      return { access_token: result.accessToken, token_type: "Bearer", project_id: result.projectId };
+      return {
+        access_token: result.accessToken, token_type: "Bearer", project_id: result.projectId
+      };
     } catch (error) {
       if (error instanceof OAuth2Server.OAuthError && error.code >= 400 && error.code < 500) {
         return reply.code(error.code).send({ error: error.name });
